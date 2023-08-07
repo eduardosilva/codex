@@ -1,0 +1,81 @@
+version: '2'
+services:
+  codex-db:
+    container_name: codex-db
+    image: docker.io/bitnami/postgresql:15.3.0
+    restart: always
+    environment:
+      - POSTGRESQL_USERNAME=postgres
+      - POSTGRESQL_PASSWORD=postgres
+      - POSTGRESQL_DATABASE=codex-db
+    ports:
+      - '5432:5432'
+    volumes:
+      - 'codex_db_data:/bitnami/postgresql'
+
+  sonarqube-db:
+    container_name: sonarqube-db
+    image: docker.io/bitnami/postgresql:15.3.0
+    restart: always
+    environment:
+      - POSTGRESQL_USERNAME=postgres
+      - POSTGRESQL_PASSWORD=postgres
+      - POSTGRESQL_DATABASE=bitnami_sonarqube
+    # ports:
+    #   - '5432:5432'
+    volumes:
+      - 'sonarqube_db_data:/bitnami/postgresql'
+
+  sonarqube:
+    container_name: sonarqube
+    image: docker.io/bitnami/sonarqube:10.1.0
+    ports:
+      - '9000:9000'
+    volumes:
+      - 'sonarqube_data:/bitnami/sonarqube'
+    working_dir: /app
+    depends_on:
+      - sonarqube-db
+    environment:
+      # ALLOW_EMPTY_PASSWORD is recommended only for development.
+      - ALLOW_EMPTY_PASSWORD=yes
+      - SONARQUBE_DATABASE_HOST=sonarqube-db
+      - SONARQUBE_DATABASE_USER=postgres
+      - SONARQUBE_DATABASE_PASSWORD=postgres
+      - SONARQUBE_DATABASE_NAME=bitnami_sonarqube
+
+  keycloak-db:
+    container_name: keycloak-db
+    image: docker.io/bitnami/postgresql:15.3.0
+    environment:
+      - POSTGRESQL_USERNAME=postgres
+      - POSTGRESQL_PASSWORD=postgres
+      - POSTGRESQL_DATABASE=bitnami_keycloak
+    # ports:
+    #   - '5432:5432'
+    volumes:
+      - 'keycloak_db_data:/bitnami/postgresql'
+
+  keycloak:
+    container_name: keycloak
+    image: docker.io/bitnami/keycloak:22
+    depends_on:
+      - keycloak-db
+    ports:
+      - "9001:8080"
+    environment:
+      - KEYCLOAK_DATABASE_HOST=keycloak-db
+      - KEYCLOAK_DATABASE_USER=postgres
+      - KEYCLOAK_DATABASE_PASSWORD=postgres
+      - KEYCLOAK_ADMIN_USER=user
+      - KEYCLOAK_ADMIN_PASSWORD=bitnami
+
+volumes:
+  codex_db_data:
+    driver: local
+  keycloak_db_data:
+    driver: local
+  sonarqube_db_data:
+    driver: local
+  sonarqube_data:
+    driver: local
